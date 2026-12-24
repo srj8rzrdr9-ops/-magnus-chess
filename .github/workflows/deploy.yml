@@ -23,8 +23,8 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Download Stockfish browser engine
         run: |
-          curl -fL --retry 3 "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-lite-single.js" -o stockfish-19-lite-single.js
-          curl -fL --retry 3 "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-lite-single.wasm" -o stockfish-19-lite-single.wasm
+          curl -fL --retry 3 "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-single.js" -o stockfish-19-single.js
+          curl -fL --retry 3 "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-single.wasm" -o stockfish-19-single.wasm
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
