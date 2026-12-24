@@ -83,35 +83,49 @@ function moveOrder(ms){
   return value(b)-value(a);
  });
 }
-function quiescence(alpha,beta,ply){
+function quiescence(alpha,beta,ply,qdepth){
  if(game.game_over()){if(game.in_checkmate())return -100000+ply;return 0}
  const checked=game.in_check(),stand=checked?-Infinity:evaluate();
  if(!checked){if(stand>=beta)return beta;if(stand>alpha)alpha=stand}
+ if(qdepth>=3)return checked?stand:alpha;
  let ms=game.moves({verbose:true});
  if(!checked)ms=ms.filter(m=>m.captured||m.promotion);
  moveOrder(ms);
- for(const m of ms){game.move(m);const score=-quiescence(-beta,-alpha,ply+1);game.undo();if(score>=beta)return beta;if(score>alpha)alpha=score}
+ for(const m of ms){game.move(m);const score=-quiescence(-beta,-alpha,ply+1,qdepth+1);game.undo();if(score>=beta)return beta;if(score>alpha)alpha=score}
  return alpha;
 }
 function negamax(depth,alpha,beta,ply){
  if(game.game_over()){if(game.in_checkmate())return -100000+ply;return 0}
- if(depth<=0)return quiescence(alpha,beta,ply);
+ if(depth<=0)return quiescence(alpha,beta,ply,0);
  const ms=moveOrder(game.moves({verbose:true}));let best=-Infinity;
  for(const m of ms){game.move(m);const score=-negamax(depth-1,-beta,-alpha,ply+1);game.undo();if(score>best)best=score;if(score>alpha)alpha=score;if(alpha>=beta)break}
  return best;
 }
 function computerMove(){
  if(game.game_over()){busy=false;render();return}
- // A deeper home-grown search with capture extensions: no Stockfish engine or perfect-play tablebase.
- const cfg={club:{depth:2,noise:70,label:'Club'},strong:{depth:4,noise:7,label:'Strong'},elite:{depth:5,noise:1,label:'Elite'}}[level];
- const ms=moveOrder(game.moves({verbose:true}));let scored=[];
- for(const m of ms){game.move(m);let score=-negamax(cfg.depth-1,-Infinity,Infinity,1);game.undo();
-  // Keep a little human-like variety without allowing obvious tactical blunders.
-  score+=(m.san.includes('#')?100000:0)+(Math.random()-.5)*cfg.noise;
-  scored.push({m,score});
+ // Keep mobile response times reasonable: alpha-beta pruning shares the root window,
+ // and quiescence is capped so tactical sequences cannot run indefinitely.
+ const cfg={club:{depth:2,noise:65,label:'Club'},strong:{depth:3,noise:12,label:'Strong'},elite:{depth:4,noise:3,label:'Elite'}}[level];
+ try{
+  const ms=moveOrder(game.moves({verbose:true}));let scored=[],alpha=-Infinity;
+  for(const m of ms){
+   game.move(m);
+   const score=-negamax(cfg.depth-1,-Infinity,-alpha,1);
+   game.undo();
+   const varied=score+(m.san.includes('#')?100000:0)+(Math.random()-.5)*cfg.noise;
+   scored.push({m,score:varied});
+   if(varied>alpha)alpha=varied;
+  }
+  scored.sort((a,b)=>b.score-a.score);
+  if(scored.length)game.move(scored[0].m);
+ }catch(err){
+  // Never leave the board locked if a browser fails during evaluation.
+  console.error('Opponent search failed:',err);
+  const fallback=game.moves({verbose:true});
+  if(fallback.length)game.move(fallback[Math.floor(Math.random()*fallback.length)]);
+ }finally{
+  busy=false;render();
  }
- scored.sort((a,b)=>b.score-a.score);
- const choice=scored[0];game.move(choice.m);busy=false;render();
 }
 document.getElementById('new').onclick=()=>{game.reset();selected=null;legal=[];busy=false;render()};
 document.getElementById('undo').onclick=()=>{if(busy)return;game.undo();if(game.turn()==='b')game.undo();selected=null;legal=[];render()};
