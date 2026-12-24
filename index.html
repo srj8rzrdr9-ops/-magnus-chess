@@ -49,7 +49,7 @@ function pieceNode(piece){
  img.draggable=false;span.appendChild(img);return span;
 }
 function sqName(r,c){return 'abcdefgh'[c]+(8-r)}
-let engineReady=false,searchId=0;
+let engineReady=false,searchId=0,activeSearchFen=null;
 const engineWorker=new Worker('stockfish-19-lite-single.js');
 engineWorker.onmessage=function(event){
  const line=String(event.data||'');
@@ -61,8 +61,8 @@ engineWorker.onmessage=function(event){
   engineReady=true;
   thinkingEl.textContent='Stockfish ready';
  }else if(line.startsWith('bestmove ')){
-  const token=searchId,uci=line.split(/\\s+/)[1];
-  if(!busy)return;
+  const uci=line.split(/\\s+/)[1];
+  if(!busy||game.fen()!==activeSearchFen)return;
   if(uci&&uci!=='(none)'){
    const move={from:uci.slice(0,2),to:uci.slice(2,4)};
    if(uci.length>4)move.promotion=uci[4];
@@ -87,7 +87,8 @@ function computerMove(){
  if(!engineReady){busy=false;render();thinkingEl.textContent='Engine is still loading — please try again.';return}
  setEngineStrength();
  searchId++;
- engineWorker.postMessage('position fen '+game.fen());
+ activeSearchFen=game.fen();
+ engineWorker.postMessage('position fen '+activeSearchFen);
  const cfg={club:{time:250},strong:{time:650},elite:{time:1400}}[level];
  engineWorker.postMessage('go movetime '+cfg.time);
 }
