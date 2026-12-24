@@ -17,18 +17,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout Magnus Chess
         uses: actions/checkout@v4
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Download Stockfish browser engine
+      - name: Checkout browser Leela Chess Zero app
+        uses: actions/checkout@v4
+        with:
+          repository: hunterchen7/play-lc0
+          ref: main
+          path: lc0-source
+      - name: Configure browser build for GitHub Pages and iPhone compatibility
+        working-directory: lc0-source
         run: |
-          curl -fL --retry 3 "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-single.js" -o stockfish-19-single.js
-          curl -fL --retry 3 "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-single.wasm" -o stockfish-19-single.wasm
+          node -e "const fs=require('fs');let p=fs.readFileSync('vite.config.ts','utf8');p=p.replace('export default defineConfig({','export default defineConfig({\\n  base: \\\"/-magnus-chess/\\\",');fs.writeFileSync('vite.config.ts',p)"
+          node -e "const fs=require('fs');let p=fs.readFileSync('src/engine/inference.ts','utf8');p=p.replace('ort.env.wasm.wasmPaths = \\\"/\\\";','ort.env.wasm.wasmPaths = import.meta.env.BASE_URL;').replace('ort.env.wasm.numThreads = 4;','ort.env.wasm.numThreads = 1;');fs.writeFileSync('src/engine/inference.ts',p)"
+      - name: Install and build Leela browser app
+        working-directory: lc0-source
+        run: |
+          npm ci
+          npm run build
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: lc0-source/dist
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
