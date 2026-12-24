@@ -1,20 +1,101 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10151e"><title>Magnus Chess</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><title>Magnus Chess</title>
 <style>
-:root{color-scheme:dark;--bg:#10151e;--panel:#1b2431;--gold:#d8c85b;--light:#eee4cf;--dark:#78916f}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#263348,#10151e 55%);color:#f5f6f8;font:16px system-ui,-apple-system,sans-serif;min-height:100vh}.wrap{max-width:720px;margin:auto;padding:24px 16px 40px}.top{text-align:center;margin-bottom:18px}.top h1{font-size:clamp(28px,6vw,42px);margin:0;color:var(--gold)}.top p{color:#aeb9c8;margin:5px 0}.panel{background:#1b2431;border:1px solid #354254;border-radius:18px;padding:16px;box-shadow:0 18px 50px #0005}.status{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.status strong{font-size:17px}.pill{font-size:12px;color:#c7d2df;background:#293648;border-radius:30px;padding:6px 10px}.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border:5px solid #354254;border-radius:8px;overflow:hidden}.sq{border:0;border-radius:0;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;aspect-ratio:1}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}.sq.selected{box-shadow:inset 0 0 0 5px #e8c83e}.sq.target:after{content:"";width:25%;height:25%;border-radius:50%;background:#18233177;position:absolute}.piece{font-family:"Arial Unicode MS",system-ui;font-size:clamp(25px,7.6vw,54px);line-height:1;color:#16191f;text-shadow:0 1px 1px #fff8;z-index:1}.piece.b{color:#fff;text-shadow:0 2px 3px #000}.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.controls button{background:#2b394b;color:#fff;border:1px solid #506078;padding:11px 15px;border-radius:11px;font-weight:650;font-size:15px}.controls button.primary{background:#b9a83f;color:#171717;border-color:#d7c85e}.hint{color:#aeb9c8;text-align:center;font-size:13px;margin:12px 0 0}.moves{margin-top:14px;color:#c5ceda;font-size:13px;min-height:20px}.foot{text-align:center;color:#8e9bab;font-size:12px;margin-top:16px}button:focus-visible{outline:3px solid #f4d34f;outline-offset:2px}
-</style></head><body><main class="wrap"><header class="top"><h1>♟ Magnus Chess</h1><p>Play a game against the computer</p></header><section class="panel"><div class="status"><strong id="status">Your move — White</strong><span class="pill" id="turn">WHITE TO MOVE</span></div><div class="board" id="board" aria-label="Chess board"></div><div class="controls"><button class="primary" id="new">New game</button><button id="undo">Undo move</button><button id="flip">Flip board</button></div><p class="hint">Tap one of your pieces, then tap a highlighted destination.</p><div class="moves" id="moves">Moves will appear here.</div></section><p class="foot">Magnus Chess · Built for mobile</p></main>
+:root{color-scheme:dark;--bg:#101820;--panel:#1a2630;--gold:#d8bd62;--muted:#a9b5bf;--light:#eadfc8;--dark:#718b78;--accent:#e4c66c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#344653 0,#17232d 45%,#0e151c 100%);color:#f6f3ec;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{width:min(100%,680px);margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+header{text-align:center;margin:4px 0 18px}h1{font-family:Georgia,serif;letter-spacing:.3px;font-size:34px;color:var(--gold);margin:0}header p{margin:5px 0;color:#b7c1c8;font-size:14px}
+.panel{background:linear-gradient(155deg,#22313c,#17232c);border:1px solid #43535d;border-radius:22px;padding:13px;box-shadow:0 18px 48px #0006}
+.status{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}.status strong{font-size:15px}.pill{font-size:10px;letter-spacing:1px;font-weight:800;background:#33434d;color:#e6d39a;border:1px solid #52616a;border-radius:30px;padding:7px 10px;white-space:nowrap}
+.board-wrap{position:relative;padding:0;border:5px solid #52605c;border-radius:9px;overflow:hidden;box-shadow:0 7px 20px #0006}.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1}
+.sq{border:0;border-radius:0;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;aspect-ratio:1;min-width:0;touch-action:manipulation}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}
+.sq.last.light{background:#c8bd76}.sq.last.dark{background:#8d9a57}.sq.selected{box-shadow:inset 0 0 0 4px #f4d34e;z-index:2}.sq:focus-visible{outline:3px solid #fff;outline-offset:-4px;z-index:3}
+.sq.target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#17231c70;z-index:1}.sq.capture:after{content:"";position:absolute;inset:4%;border:5px solid #24392c88;border-radius:50%;z-index:1}
+.piece{font-family:"DejaVu Sans","Segoe UI Symbol","Arial Unicode MS",serif;font-size:clamp(28px,9vw,62px);line-height:1;z-index:2;user-select:none;transform:translateY(-1px);filter:drop-shadow(0 2px 1px #0004)}
+.piece.w{color:#fffdf6;text-shadow:0 1px 0 #8b877d,0 2px 2px #4c4b46}.piece.b{color:#202a30;text-shadow:0 1px 0 #aeb8b2,0 2px 2px #0008}
+.coords{position:absolute;font-size:9px;font-weight:800;opacity:.7;pointer-events:none}.rank{top:3px;left:4px}.file{bottom:2px;right:4px}
+.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:13px}.controls button,.level button{border:1px solid #53636c;background:#2a3943;color:#f4f0e8;border-radius:11px;padding:11px 8px;font-size:13px;font-weight:700}.controls .primary{background:linear-gradient(#e5ce7c,#b89b48);color:#182027;border-color:#f0d98c}
+.section{margin-top:15px;background:#142029;border:1px solid #344650;border-radius:14px;padding:12px}.section-title{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#c5d0d5;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.level{display:flex;gap:7px;margin-top:10px}.level button{flex:1;padding:9px 4px;font-size:12px}.level button.active{background:#d8bd62;color:#182027;border-color:#f0d98c}
+.info{display:flex;justify-content:space-between;gap:10px;margin-top:12px;color:#aebbc1;font-size:12px}.moves{margin-top:12px;min-height:32px;max-height:110px;overflow:auto;color:#d6dce0;font:13px ui-monospace,monospace;line-height:1.7}.moves span{display:inline-block;margin-right:9px}.moves b{color:#d8bd62}
+.note{color:#91a0a9;text-align:center;font-size:11px;line-height:1.5;margin:14px 4px 0}
+@media(min-width:560px){.wrap{padding-top:28px}.panel{padding:18px}.piece{font-size:clamp(42px,7vw,62px)}}
+</style>
+</head>
+<body><main class="wrap">
+<header><h1>♟ Magnus Chess</h1><p>A thoughtful opponent. A better game.</p></header>
+<section class="panel">
+<div class="status"><strong id="status">Your move — White</strong><span class="pill" id="turn">WHITE TO MOVE</span></div>
+<div class="board-wrap"><div class="board" id="board" aria-label="Chess board"></div></div>
+<div class="controls"><button class="primary" id="new">New game</button><button id="undo">↶ Undo</button><button id="flip">⇅ Flip board</button></div>
+<div class="section"><div class="section-title"><span>Opponent style</span><span id="levelName">Strong</span></div><div class="level"><button data-level="club">Club</button><button data-level="strong" class="active">Strong</button><button data-level="elite">Elite</button></div></div>
+<div class="info"><span id="captured">Captured: —</span><span id="thinking">Ready to play</span></div>
+<div class="moves" id="moves">Your moves will appear here.</div>
+<p class="note">Magnus-inspired play · Not affiliated with or endorsed by Magnus Carlsen.</p>
+</section>
+<p class="note">Tap a piece, then tap a highlighted square. The last move stays highlighted so you can follow every turn.</p>
+</main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
 (function(){
- const boardEl=document.getElementById('board'),statusEl=document.getElementById('status'),turnEl=document.getElementById('turn'),movesEl=document.getElementById('moves');
- if(typeof Chess==='undefined'){statusEl.textContent='Chess engine did not load. Check your connection and refresh.';return;}
- const game=new Chess();let selected=null,legal=[],flipped=false,busy=false;
- const glyph={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
- function squareName(r,c){return 'abcdefgh'[c]+(8-r)}
- function render(){boardEl.innerHTML='';for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){let r=flipped?7-vr:vr,c=flipped?7-vc:vc,sq=squareName(r,c),p=game.get(sq),b=document.createElement('button');b.className='sq '+((r+c)%2?'dark':'light')+(selected===sq?' selected':'')+(legal.some(m=>m.to===sq)?' target':'');b.setAttribute('aria-label',sq+(p?' '+p.color+' '+p.type:''));if(p){let span=document.createElement('span');span.className='piece '+(p.color==='b'?'b':'w');span.textContent=glyph[p.color+p.type];b.appendChild(span)}b.addEventListener('click',()=>tap(sq));boardEl.appendChild(b)}
-  let over=game.game_over(),turn=game.turn()==='w'?'White':'Black';statusEl.textContent=over?(game.in_checkmate()?(game.turn()==='w'?'Checkmate — computer wins':'Checkmate — you win'):game.in_draw()?'Draw':'Game over'):(busy?'Computer is thinking…':game.in_check()?'Check! '+turn+' to move':turn+' to move');turnEl.textContent=game.turn()==='w'?'WHITE TO MOVE':'BLACK TO MOVE';let hist=game.history();movesEl.textContent=hist.length?'Moves: '+hist.slice(-10).join('  '):'Moves will appear here.'}
- function tap(sq){if(busy||game.game_over()||game.turn()!=='w')return;let p=game.get(sq);if(selected&&legal.some(m=>m.to===sq)){game.move({from:selected,to:sq,promotion:'q'});selected=null;legal=[];render();if(!game.game_over()){busy=true;render();setTimeout(computerMove,450)}return}if(p&&p.color==='w'){selected=sq;legal=game.moves({square:sq,verbose:true});}else{selected=null;legal=[]}render()}
- function computerMove(){if(game.game_over()){busy=false;render();return}let ms=game.moves({verbose:true});if(!ms.length){busy=false;render();return}let scored=ms.map(m=>{let score=Math.random()*1.5;if(m.captured){let v={p:1,n:3,b:3,r:5,q:9,k:20};score+=v[m.captured]*1.5}if(m.promotion)score+=8;if(m.san.includes('+'))score+=1.5;if(m.san.includes('#'))score+=100;return {m,score}}).sort((a,b)=>b.score-a.score);let top=scored.slice(0,Math.min(5,scored.length));game.move(top[Math.floor(Math.random()*top.length)].m);busy=false;render()}
- document.getElementById('new').onclick=()=>{game.reset();selected=null;legal=[];busy=false;render()};document.getElementById('undo').onclick=()=>{if(busy)return;game.undo();if(game.turn()==='b')game.undo();selected=null;legal=[];render()};document.getElementById('flip').onclick=()=>{flipped=!flipped;render()};render();
+const boardEl=document.getElementById('board'),statusEl=document.getElementById('status'),turnEl=document.getElementById('turn'),movesEl=document.getElementById('moves'),capturedEl=document.getElementById('captured'),thinkingEl=document.getElementById('thinking'),levelName=document.getElementById('levelName');
+if(typeof Chess==='undefined'){statusEl.textContent='Chess rules could not load. Refresh when connected to the internet.';return}
+const game=new Chess();let selected=null,legal=[],flipped=false,busy=false,level='strong';
+const glyph={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
+const values={p:100,n:320,b:335,r:500,q:900,k:20000};
+function sqName(r,c){return 'abcdefgh'[c]+(8-r)}
+function render(){
+ boardEl.innerHTML='';const hist=game.history({verbose:true}),last=hist.length?hist[hist.length-1]:null;
+ for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
+  let r=flipped?7-vr:vr,c=flipped?7-vc:vc,sq=sqName(r,c),p=game.get(sq),b=document.createElement('button');
+  b.className='sq '+((r+c)%2?'dark':'light')+((last&&(last.from===sq||last.to===sq))?' last':'')+(selected===sq?' selected':'')+(legal.some(m=>m.to===sq)?(p?' capture':' target'):'');
+  b.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));if(p){let span=document.createElement('span');span.className='piece '+(p.color==='b'?'b':'w');span.textContent=glyph[p.color+p.type];b.appendChild(span)}
+  if(vc===0){let co=document.createElement('span');co.className='coords rank';co.textContent=8-r;b.appendChild(co)}if(vr===7){let co=document.createElement('span');co.className='coords file';co.textContent='abcdefgh'[c];b.appendChild(co)}
+  b.addEventListener('click',()=>tap(sq));boardEl.appendChild(b)
+ }
+ let over=game.game_over(),turn=game.turn()==='w'?'White':'Black';
+ statusEl.textContent=over?(game.in_checkmate()?(game.turn()==='w'?'Checkmate — opponent wins':'Checkmate — you win'):game.in_draw()?'Draw':'Game over'):(busy?'Thinking through the position…':game.in_check()?'Check! '+turn+' to move':turn+' to move');
+ turnEl.textContent=game.turn()==='w'?'WHITE TO MOVE':'BLACK TO MOVE';
+ const h=game.history();movesEl.innerHTML=h.length?h.map((m,i)=>i%2===0?'<span><b>'+(Math.floor(i/2)+1)+'.</b> '+m+'</span>':'<span>'+m+'</span>').join(''):'Your moves will appear here.';
+ const taken={w:[],b:[]};hist.forEach(m=>{if(m.captured)taken[m.color].push(m.captured)});const names={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛'};
+ capturedEl.textContent='Taken by you: '+(taken.w.length?taken.w.map(x=>names[x]).join(' '):'—');
+ thinkingEl.textContent=busy?'Calculating…':game.in_check()?'King in check':'Ready to play';
+}
+function tap(sq){if(busy||game.game_over()||game.turn()!=='w')return;const p=game.get(sq);if(selected&&legal.some(m=>m.to===sq)){game.move({from:selected,to:sq,promotion:'q'});selected=null;legal=[];render();if(!game.game_over()){busy=true;render();setTimeout(computerMove,180)}return}if(p&&p.color==='w'){selected=sq;legal=game.moves({square:sq,verbose:true})}else{selected=null;legal=[]}render()}
+function evaluate(){
+ const board=game.board();let score=0,phase=0;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=board[r][c];if(!p)continue;let sign=p.color==='w'?1:-1,advance=p.color==='w'?6-r:r-1,center=3.5-(Math.abs(3.5-c)+Math.abs(3.5-r))/2;
+ let positional=0;if(p.type==='p')positional=advance*7+center*3;else if(p.type==='n')positional=center*13;else if(p.type==='b')positional=center*7;else if(p.type==='q')positional=center*2;else if(p.type==='r')positional=advance*1.5;else positional=-center*2;
+ score+=sign*(values[p.type]+positional);if(p.type!=='p'&&p.type!=='k')phase+=1;
+ }
+ for(const color of ['w','b']){const sign=color==='w'?1:-1;const bishops=board.flat().filter(p=>p&&p.color===color&&p.type==='b').length;if(bishops>=2)score+=sign*28}
+ return game.turn()==='w'?score:-score;
+}
+function negamax(depth,alpha,beta,ply){
+ if(game.game_over()){if(game.in_checkmate())return -100000+ply;return 0}
+ if(depth===0)return evaluate();
+ const ms=game.moves({verbose:true});let best=-Infinity;
+ for(const m of ms){game.move(m);const s=-negamax(depth-1,-beta,-alpha,ply+1);game.undo();if(s>best)best=s;if(s>alpha)alpha=s;if(alpha>=beta)break}
+ return best;
+}
+function computerMove(){
+ if(game.game_over()){busy=false;render();return}
+ const cfg={club:{depth:1,noise:85,label:'Club'},strong:{depth:2,noise:28,label:'Strong'},elite:{depth:3,noise:9,label:'Elite'}}[level];
+ const ms=game.moves({verbose:true});let scored=[];
+ for(const m of ms){game.move(m);let score=-negamax(cfg.depth-1,-Infinity,Infinity,1);game.undo();
+  // A small taste for initiative and practical, varied choices keeps the opponent from feeling robotic.
+  score+=(m.san.includes('+')?12:0)+(m.san.includes('#')?100000:0)+(Math.random()-.5)*cfg.noise;
+  scored.push({m,score});
+ }
+ scored.sort((a,b)=>b.score-a.score);
+ const choice=scored[0];game.move(choice.m);busy=false;render();
+}
+document.getElementById('new').onclick=()=>{game.reset();selected=null;legal=[];busy=false;render()};
+document.getElementById('undo').onclick=()=>{if(busy)return;game.undo();if(game.turn()==='b')game.undo();selected=null;legal=[];render()};
+document.getElementById('flip').onclick=()=>{flipped=!flipped;render()};
+document.querySelectorAll('[data-level]').forEach(btn=>btn.addEventListener('click',()=>{level=btn.dataset.level;document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('active',x===btn));levelName.textContent=level[0].toUpperCase()+level.slice(1)}));
+render();
 })();
 </script></body></html>
