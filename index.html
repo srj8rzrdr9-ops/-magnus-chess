@@ -14,7 +14,7 @@ header{text-align:center;margin:4px 0 18px}h1{font-family:Georgia,serif;letter-s
 .sq{border:0;border-radius:0;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;aspect-ratio:1;min-width:0;touch-action:manipulation}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}
 .sq.last.light{background:#c8bd76}.sq.last.dark{background:#8d9a57}.sq.selected{box-shadow:inset 0 0 0 4px #f4d34e;z-index:2}.sq:focus-visible{outline:3px solid #fff;outline-offset:-4px;z-index:3}
 .sq.target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#17231c70;z-index:1}.sq.capture:after{content:"";position:absolute;inset:4%;border:5px solid #24392c88;border-radius:50%;z-index:1}
-.piece{display:block;width:82%;height:82%;z-index:2;user-select:none;pointer-events:none;filter:drop-shadow(0 2px 1px #0004)}.piece.w{color:#fffdf6}.piece.b{color:#202a30}.piece svg{display:block;width:100%;height:100%;overflow:visible}.piece.w svg{fill:#fffdf6;stroke:#4d514e}.piece.b svg{fill:#263039;stroke:#e2e0d7}
+.piece{display:block;width:94%;height:94%;z-index:2;user-select:none;pointer-events:none;filter:drop-shadow(0 2px 1.5px #0007)}.piece img{display:block;width:100%;height:100%;object-fit:contain}.sq.target:after{width:25%;height:25%;background:#17231c88}.sq.capture:after{border-color:#c04a3d99}
 .coords{position:absolute;font-size:9px;font-weight:800;opacity:.7;pointer-events:none}.rank{top:3px;left:4px}.file{bottom:2px;right:4px}
 .controls{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:13px}.controls button,.level button{border:1px solid #53636c;background:#2a3943;color:#f4f0e8;border-radius:11px;padding:11px 8px;font-size:13px;font-weight:700}.controls .primary{background:linear-gradient(#e5ce7c,#b89b48);color:#182027;border-color:#f0d98c}
 .section{margin-top:15px;background:#142029;border:1px solid #344650;border-radius:14px;padding:12px}.section-title{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#c5d0d5;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.level{display:flex;gap:7px;margin-top:10px}.level button{flex:1;padding:9px 4px;font-size:12px}.level button.active{background:#d8bd62;color:#182027;border-color:#f0d98c}
@@ -29,7 +29,7 @@ header{text-align:center;margin:4px 0 18px}h1{font-family:Georgia,serif;letter-s
 <div class="status"><strong id="status">Your move — White</strong><span class="pill" id="turn">WHITE TO MOVE</span></div>
 <div class="board-wrap"><div class="board" id="board" aria-label="Chess board"></div></div>
 <div class="controls"><button class="primary" id="new">New game</button><button id="undo">↶ Undo</button><button id="flip">⇅ Flip board</button></div>
-<div class="section"><div class="section-title"><span>Opponent style</span><span id="levelName">Strong</span></div><div class="level"><button data-level="club">Club</button><button data-level="strong" class="active">Strong</button><button data-level="elite">Elite</button></div></div>
+<div class="section"><div class="section-title"><span>Opponent style</span><span id="levelName">Elite</span></div><div class="level"><button data-level="club">Club</button><button data-level="strong">Strong</button><button data-level="elite" class="active">Elite</button></div></div>
 <div class="info"><span id="captured">Captured: —</span><span id="thinking">Ready to play</span></div>
 <div class="moves" id="moves">Your moves will appear here.</div>
 <p class="note">Magnus-inspired play · Not affiliated with or endorsed by Magnus Carlsen.</p>
@@ -41,16 +41,13 @@ header{text-align:center;margin:4px 0 18px}h1{font-family:Georgia,serif;letter-s
 (function(){
 const boardEl=document.getElementById('board'),statusEl=document.getElementById('status'),turnEl=document.getElementById('turn'),movesEl=document.getElementById('moves'),capturedEl=document.getElementById('captured'),thinkingEl=document.getElementById('thinking'),levelName=document.getElementById('levelName');
 if(typeof Chess==='undefined'){statusEl.textContent='Chess rules could not load. Refresh when connected to the internet.';return}
-const game=new Chess();let selected=null,legal=[],flipped=false,busy=false,level='strong';
-const pieceArt={
-p:'<path d="M50 15a13 13 0 1 0 0 26 13 13 0 0 0 0-26ZM42 42h16l5 29H37l5-29ZM28 73h44l7 10v5H21v-5l7-10Z"/>',
-r:'<path d="M23 17h15v12h8V17h9v12h8V17h14v25H23V17ZM31 43h38l-5 29H36l-5-29ZM24 73h52l6 10v5H18v-5l6-10Z"/>',
-n:'<path d="M25 83h56v6H19v-6l6-6 8-23-7-10 7-18 17-9 17 8 12 18-4 15-12 8-2 7H25Zm20-53 8 5-2 8-8-2 2-11Z"/>',
-b:'<path d="M50 12c-12 11-17 20-15 29 1 6 5 10 10 13l-7 18H62l-7-18c5-3 9-7 10-13 2-9-3-18-15-29Zm0 9 5 9-5 7-5-7 5-9ZM28 73h44l7 10v5H21v-5l7-10Z"/>',
-q:'<path d="M18 25a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm32-13a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm32 13a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM24 40l8 31h36l8-31-17 12-9-20-9 20-17-12ZM28 73h44l7 10v5H21v-5l7-10Z"/>',
-k:'<path d="M45 9h10v12h12v9H55v11H45V30H33v-9h12V9ZM37 43h26l-3 29H40l-3-29ZM28 73h44l7 10v5H21v-5l7-10Z"/>'
-};
-function pieceNode(piece){const span=document.createElement('span');span.className='piece '+(piece.color==='b'?'b':'w');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('role','img');svg.setAttribute('aria-label',piece.color==='w'?'White '+piece.type:'Black '+piece.type);svg.innerHTML='<g stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">'+pieceArt[piece.type]+'</g>';span.appendChild(svg);return span;}
+const game=new Chess();let selected=null,legal=[],flipped=false,busy=false,level='elite';
+function pieceNode(piece){
+ const span=document.createElement('span');span.className='piece '+(piece.color==='b'?'b':'w');
+ const img=document.createElement('img');img.src='pieces/'+piece.color+piece.type.toUpperCase()+'.svg';
+ img.alt=(piece.color==='w'?'White ':'Black ')+({p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'}[piece.type]);
+ img.draggable=false;span.appendChild(img);return span;
+}
 const values={p:100,n:320,b:335,r:500,q:900,k:20000};
 function sqName(r,c){return 'abcdefgh'[c]+(8-r)}
 function render(){
@@ -80,20 +77,37 @@ function evaluate(){
  for(const color of ['w','b']){const sign=color==='w'?1:-1;const bishops=board.flat().filter(p=>p&&p.color===color&&p.type==='b').length;if(bishops>=2)score+=sign*28}
  return game.turn()==='w'?score:-score;
 }
+function moveOrder(ms){
+ return ms.sort((a,b)=>{
+  const value=m=>(m.captured?(values[m.captured]||0)*10-(values[m.piece]||0):0)+(m.promotion?800:0)+(m.san&&m.san.includes('#')?100000:0)+(m.san&&m.san.includes('+')?35:0);
+  return value(b)-value(a);
+ });
+}
+function quiescence(alpha,beta,ply){
+ if(game.game_over()){if(game.in_checkmate())return -100000+ply;return 0}
+ const checked=game.in_check(),stand=checked?-Infinity:evaluate();
+ if(!checked){if(stand>=beta)return beta;if(stand>alpha)alpha=stand}
+ let ms=game.moves({verbose:true});
+ if(!checked)ms=ms.filter(m=>m.captured||m.promotion);
+ moveOrder(ms);
+ for(const m of ms){game.move(m);const score=-quiescence(-beta,-alpha,ply+1);game.undo();if(score>=beta)return beta;if(score>alpha)alpha=score}
+ return alpha;
+}
 function negamax(depth,alpha,beta,ply){
  if(game.game_over()){if(game.in_checkmate())return -100000+ply;return 0}
- if(depth===0)return evaluate();
- const ms=game.moves({verbose:true});let best=-Infinity;
- for(const m of ms){game.move(m);const s=-negamax(depth-1,-beta,-alpha,ply+1);game.undo();if(s>best)best=s;if(s>alpha)alpha=s;if(alpha>=beta)break}
+ if(depth<=0)return quiescence(alpha,beta,ply);
+ const ms=moveOrder(game.moves({verbose:true}));let best=-Infinity;
+ for(const m of ms){game.move(m);const score=-negamax(depth-1,-beta,-alpha,ply+1);game.undo();if(score>best)best=score;if(score>alpha)alpha=score;if(alpha>=beta)break}
  return best;
 }
 function computerMove(){
  if(game.game_over()){busy=false;render();return}
- const cfg={club:{depth:1,noise:85,label:'Club'},strong:{depth:2,noise:28,label:'Strong'},elite:{depth:3,noise:9,label:'Elite'}}[level];
- const ms=game.moves({verbose:true});let scored=[];
+ // A deeper home-grown search with capture extensions: no Stockfish engine or perfect-play tablebase.
+ const cfg={club:{depth:2,noise:70,label:'Club'},strong:{depth:4,noise:7,label:'Strong'},elite:{depth:5,noise:1,label:'Elite'}}[level];
+ const ms=moveOrder(game.moves({verbose:true}));let scored=[];
  for(const m of ms){game.move(m);let score=-negamax(cfg.depth-1,-Infinity,Infinity,1);game.undo();
-  // A small taste for initiative and practical, varied choices keeps the opponent from feeling robotic.
-  score+=(m.san.includes('+')?12:0)+(m.san.includes('#')?100000:0)+(Math.random()-.5)*cfg.noise;
+  // Keep a little human-like variety without allowing obvious tactical blunders.
+  score+=(m.san.includes('#')?100000:0)+(Math.random()-.5)*cfg.noise;
   scored.push({m,score});
  }
  scored.sort((a,b)=>b.score-a.score);
