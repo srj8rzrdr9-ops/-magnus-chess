@@ -50,12 +50,11 @@ function pieceNode(piece){
 }
 function sqName(r,c){return 'abcdefgh'[c]+(8-r)}
 let engineReady=false,searchId=0,activeSearchFen=null;
-const engineWorker=new Worker('stockfish-19-lite-single.js');
+const engineWorker=new Worker('stockfish-19-single.js');
 engineWorker.onmessage=function(event){
  const line=String(event.data||'');
  if(line==='uciok'){
-  engineWorker.postMessage('setoption name UCI_LimitStrength value true');
-  engineWorker.postMessage('setoption name UCI_Elo value 2300');
+  setEngineStrength();
   engineWorker.postMessage('isready');
  }else if(line==='readyok'){
   engineReady=true;
@@ -78,9 +77,9 @@ engineWorker.onerror=function(){
 };
 engineWorker.postMessage('uci');
 function setEngineStrength(){
- const cfg={club:{elo:1320,time:250},strong:{elo:1800,time:650},elite:{elo:2300,time:1400}}[level];
- engineWorker.postMessage('setoption name UCI_LimitStrength value true');
- engineWorker.postMessage('setoption name UCI_Elo value '+cfg.elo);
+ const cfg={club:{elo:1320},strong:{elo:2000},elite:{elo:3000}}[level];
+ engineWorker.postMessage('setoption name UCI_LimitStrength value '+(level==='elite'?'false':'true'));
+ if(level!=='elite')engineWorker.postMessage('setoption name UCI_Elo value '+cfg.elo);
 }
 function computerMove(){
  if(game.game_over()){busy=false;render();return}
@@ -89,7 +88,7 @@ function computerMove(){
  searchId++;
  activeSearchFen=game.fen();
  engineWorker.postMessage('position fen '+activeSearchFen);
- const cfg={club:{time:250},strong:{time:650},elite:{time:1400}}[level];
+ const cfg={club:{time:700},strong:{time:2200},elite:{time:7000}}[level];
  engineWorker.postMessage('go movetime '+cfg.time);
 }
 document.getElementById('new').onclick=()=>{searchId++;engineWorker.postMessage('stop');game.reset();selected=null;legal=[];busy=false;render()};
