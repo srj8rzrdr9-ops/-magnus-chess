@@ -25,7 +25,9 @@ jobs:
           repository: hunterchen7/play-lc0
           ref: main
           path: lc0-source
-      - name: Apply simplified Magnus Chess screen\n        run: cp src/App.tsx lc0-source/src/App.tsx\n      - name: Configure browser build for GitHub Pages and iPhone compatibility
+      - name: Apply simplified Magnus Chess screen
+        run: cp src/App.tsx lc0-source/src/App.tsx
+      - name: Configure browser build for GitHub Pages and iPhone compatibility
         working-directory: lc0-source
         run: |
           node -e "const fs=require('fs');let p=fs.readFileSync('vite.config.ts','utf8');p=p.replace('export default defineConfig({','export default defineConfig({\\n  base: \\\"/-magnus-chess/\\\",');fs.writeFileSync('vite.config.ts',p)"
