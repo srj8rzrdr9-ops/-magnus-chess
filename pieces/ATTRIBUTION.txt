@@ -1,0 +1,3 @@
+Chess piece artwork: Cburnett Staunton SVG set by Colin M. L. Burnett, sourced from the Lichess project (https://github.com/lichess-org/lila/tree/master/public/piece/cburnett). The Lichess COPYING.md identifies public/piece/cburnett as GPLv2+. The artwork is distributed under GPL version 2 or later. Author: https://en.wikipedia.org/wiki/User:Cburnett
+
+The Magnus Chess application code is separate from these third-party artwork files.
