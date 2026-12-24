@@ -87,7 +87,7 @@ function quiescence(alpha,beta,ply,qdepth){
  if(game.game_over()){if(game.in_checkmate())return -100000+ply;return 0}
  const checked=game.in_check(),stand=checked?-Infinity:evaluate();
  if(!checked){if(stand>=beta)return beta;if(stand>alpha)alpha=stand}
- if(qdepth>=3)return checked?stand:alpha;
+ if(qdepth>=3)return checked?evaluate():alpha;
  let ms=game.moves({verbose:true});
  if(!checked)ms=ms.filter(m=>m.captured||m.promotion);
  moveOrder(ms);
